@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shooting Game in URL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-violet-800 text-white h-screen flex items-center justify-center">
+
+  <div id="intro" class="text-center">
+    <h1 class="text-3xl font-bold mb-4">🎮 Press <span class="text-violet-200">SPACE</span> to Play</h1>
+    <p class="text-lg">Hello from Jeswin</p>
+  </div>
+
+  <div id="game" class="hidden text-center">
+    <p class="mb-2">Press <b>Space</b> to shoot fruits 🍎🍐🍇</p>
+    <p>Score: <span id="score" class="font-mono text-xl">0</span></p>
+  </div>
+
+  <script>
+    let length = 40; // length of line
+    let ship = 0;
+    let bullets = [];
+    let fruits = [];
+    let score = 0;
+    let gameOver = false;
+    let waveStep = 0;
+    let started = false;
+
+    let fruitSpawner;
+
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space") {
+        if (!started) {
+          startGame();
+        } else if (!gameOver) {
+          bullets.push({ pos: ship + 1 });
+        }
+      }
+    });
+
+    function startGame() {
+      started = true;
+      document.getElementById("intro").classList.add("hidden");
+      document.getElementById("game").classList.remove("hidden");
+
+      fruitSpawner = setInterval(() => {
+        if (gameOver) return;
+        let fruitTypes = ["🍎", "🍐", "🍇"];
+        fruits.push({
+          pos: length - 1,
+          type: fruitTypes[Math.floor(Math.random() * fruitTypes.length)]
+        });
+      }, 2000);
+    }
+
+    function drawLine() {
+      let out = "";
+      for (let i = 0; i < length; i++) {
+        if (i === ship) {
+          out += ">>";
+        } else if (bullets.some(b => b.pos === i)) {
+          out += "➖";
+        } else {
+          let fruitHere = fruits.find(f => f.pos === i);
+          if (fruitHere) out += fruitHere.type;
+          else out += "__";
+        }
+      }
+      location.hash = out;
+    }
+
+    function step() {
+      if (!started || gameOver) return;
+
+      bullets.forEach(b => b.pos++);
+      bullets = bullets.filter(b => b.pos < length);
+
+      fruits.forEach(f => f.pos--);
+      fruits = fruits.filter(f => f.pos >= 0);
+
+      for (let b of bullets) {
+        for (let f of fruits) {
+          if (b.pos === f.pos) {
+            score++;
+            document.getElementById("score").textContent = score;
+            bullets = bullets.filter(x => x !== b);
+            fruits = fruits.filter(x => x !== f);
+          }
+        }
+      }
+
+      for (let f of fruits) {
+        if (f.pos === ship) {
+          triggerGameOver();
+          return;
+        }
+      }
+
+      drawLine();
+    }
+
+    function triggerGameOver() {
+      gameOver = true;
+      clearInterval(fruitSpawner);
+      bullets = [];
+      fruits = [];
+      animateGameOver();
+    }
+
+    function animateGameOver() {
+      const bars = ["▁","▂","▃","▄","▅","▆","▇","█","▇","▆","▅","▄","▃","▂"];
+      let text = "GAMEOVER_Score:" + score;
+      waveStep++;
+      let waveBar = "";
+      for (let i = 0; i < text.length; i++) {
+        waveBar += bars[(waveStep + i) % bars.length];
+      }
+      location.hash = waveBar + text + waveBar;
+      setTimeout(animateGameOver, 150);
+    }
+
+    setInterval(step, 300);
+    drawLine();
+  </script>
+</body>
+</html>
